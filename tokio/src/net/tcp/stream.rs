@@ -278,6 +278,12 @@ impl TcpStream {
                 .map(|io| io.into_raw_fd())
                 .map(|raw_fd| unsafe { std::net::TcpStream::from_raw_fd(raw_fd) })
         }
+
+        // switch-patch: into_std via mio's `From<mio::TcpStream> for std::net::TcpStream`.
+        #[cfg(target_os = "switch")]
+        {
+            self.io.into_inner().map(std::net::TcpStream::from)
+        }
     }
 
     /// Returns the local address that this stream is bound to.
@@ -1272,6 +1278,8 @@ impl TcpStream {
         /// # Ok(())
         /// # }
         /// ```
+        // switch-patch: linger getter
+        #[cfg(not(target_os = "switch"))]
         pub fn linger(&self) -> io::Result<Option<Duration>> {
             socket2::SockRef::from(self).linger()
         }
@@ -1308,6 +1316,8 @@ impl TcpStream {
         /// # Ok(())
         /// # }
         /// ```
+        // switch-patch: set_linger setter
+        #[cfg(not(target_os = "switch"))]
         #[deprecated = "`SO_LINGER` causes the socket to block the thread on drop"]
         pub fn set_linger(&self, dur: Option<Duration>) -> io::Result<()> {
             socket2::SockRef::from(self).set_linger(dur)

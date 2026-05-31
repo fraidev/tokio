@@ -298,6 +298,12 @@ impl TcpListener {
                 .map(|io| io.into_raw_fd())
                 .map(|raw_fd| unsafe { std::net::TcpListener::from_raw_fd(raw_fd) })
         }
+
+        // switch-patch
+        #[cfg(target_os = "switch")]
+        {
+            self.io.into_inner().map(std::net::TcpListener::from)
+        }
     }
 
     cfg_not_wasi! {

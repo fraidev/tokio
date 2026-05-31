@@ -271,8 +271,15 @@ impl UdpSocket {
                 .map(|io| io.into_raw_socket())
                 .map(|raw_socket| unsafe { std::net::UdpSocket::from_raw_socket(raw_socket) })
         }
+
+        // switch-patch
+        #[cfg(target_os = "switch")]
+        {
+            self.io.into_inner().map(std::net::UdpSocket::from)
+        }
     }
 
+    #[cfg(not(target_os = "switch"))]
     fn as_socket(&self) -> socket2::SockRef<'_> {
         socket2::SockRef::from(self)
     }
@@ -1812,6 +1819,8 @@ impl UdpSocket {
     ///
     /// [`peek_from`]: method@Self::peek_from
     /// [packet injection attack]: https://en.wikipedia.org/wiki/Packet_injection
+    // switch-patch: peek_sender async
+    #[cfg(not(target_os = "switch"))]
     pub async fn peek_sender(&self) -> io::Result<SocketAddr> {
         self.io
             .registration()
@@ -1839,6 +1848,8 @@ impl UdpSocket {
     ///
     /// [`poll_peek_from`]: method@Self::poll_peek_from
     /// [packet injection attack]: https://en.wikipedia.org/wiki/Packet_injection
+    // switch-patch: poll_peek_sender
+    #[cfg(not(target_os = "switch"))]
     pub fn poll_peek_sender(&self, cx: &mut Context<'_>) -> Poll<io::Result<SocketAddr>> {
         self.io
             .registration()
@@ -1857,12 +1868,16 @@ impl UdpSocket {
     /// It is important to be aware of this when designing your application-level protocol.
     ///
     /// [packet injection attack]: https://en.wikipedia.org/wiki/Packet_injection
+    // switch-patch: try_peek_sender
+    #[cfg(not(target_os = "switch"))]
     pub fn try_peek_sender(&self) -> io::Result<SocketAddr> {
         self.io
             .registration()
             .try_io(Interest::READABLE, || self.peek_sender_inner())
     }
 
+    // switch-patch: peek_sender_inner
+    #[cfg(not(target_os = "switch"))]
     #[inline]
     fn peek_sender_inner(&self) -> io::Result<SocketAddr> {
         self.io.try_io(|| {
@@ -1986,6 +2001,8 @@ impl UdpSocket {
             target_os = "cygwin",
         )))
     )]
+    // switch-patch: tclass_v6 getter
+    #[cfg(not(target_os = "switch"))]
     pub fn tclass_v6(&self) -> io::Result<u32> {
         self.as_socket().tclass_v6()
     }
@@ -2024,6 +2041,8 @@ impl UdpSocket {
             target_os = "cygwin",
         )))
     )]
+    // switch-patch: set_tclass_v6 setter
+    #[cfg(not(target_os = "switch"))]
     pub fn set_tclass_v6(&self, tclass: u32) -> io::Result<()> {
         self.as_socket().set_tclass_v6(tclass)
     }
@@ -2096,6 +2115,8 @@ impl UdpSocket {
             target_os = "haiku"
         ))))
     )]
+    // switch-patch: tos_v4 getter
+    #[cfg(not(target_os = "switch"))]
     pub fn tos_v4(&self) -> io::Result<u32> {
         self.as_socket().tos_v4()
     }
@@ -2124,6 +2145,8 @@ impl UdpSocket {
             target_os = "haiku"
         ))))
     )]
+    // switch-patch: tos wrapper
+    #[cfg(not(target_os = "switch"))]
     pub fn tos(&self) -> io::Result<u32> {
         self.tos_v4()
     }
@@ -2156,6 +2179,8 @@ impl UdpSocket {
             target_os = "haiku"
         ))))
     )]
+    // switch-patch: set_tos_v4 setter
+    #[cfg(not(target_os = "switch"))]
     pub fn set_tos_v4(&self, tos: u32) -> io::Result<()> {
         self.as_socket().set_tos_v4(tos)
     }
@@ -2184,6 +2209,8 @@ impl UdpSocket {
             target_os = "haiku"
         ))))
     )]
+    // switch-patch: set_tos wrapper
+    #[cfg(not(target_os = "switch"))]
     pub fn set_tos(&self, tos: u32) -> io::Result<()> {
         self.set_tos_v4(tos)
     }
@@ -2196,6 +2223,8 @@ impl UdpSocket {
         docsrs,
         doc(cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux",)))
     )]
+    // switch-patch: device getter
+    #[cfg(not(target_os = "switch"))]
     pub fn device(&self) -> io::Result<Option<Vec<u8>>> {
         self.as_socket().device()
     }
@@ -2212,6 +2241,8 @@ impl UdpSocket {
         docsrs,
         doc(cfg(all(any(target_os = "android", target_os = "fuchsia", target_os = "linux"))))
     )]
+    // switch-patch: bind_device setter
+    #[cfg(not(target_os = "switch"))]
     pub fn bind_device(&self, interface: Option<&[u8]>) -> io::Result<()> {
         self.as_socket().bind_device(interface)
     }

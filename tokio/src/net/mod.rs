@@ -42,9 +42,11 @@ cfg_net! {
     pub mod tcp;
     pub use tcp::listener::TcpListener;
     pub use tcp::stream::TcpStream;
-    cfg_not_wasi! {
-        pub use tcp::socket::TcpSocket;
+    // switch-patch: TcpSocket gate — TcpSocket pulls in socket2; UdpSocket doesn't.
+    #[cfg(all(not(target_os = "wasi"), not(target_os = "switch")))]
+    pub use tcp::socket::TcpSocket;
 
+    cfg_not_wasi! {
         mod udp;
         #[doc(inline)]
         pub use udp::UdpSocket;
